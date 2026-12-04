@@ -1,0 +1,348 @@
+blueprint:
+  name: Gemstone local seasonal schedule
+  description: >-
+    Light up for a holiday or season every year, for example December 1 to 25.
+    Each evening the lights come on at sunset (or a time you choose), show the
+    look you pick, and go off again at a fixed time or at sunrise. Outside the
+    season nothing happens, so lights you switch on yourself are left alone.
+    If Home Assistant restarts during the evening, lights that are off come
+    back on. Create one automation for each season. It uses only Home
+    Assistant's clock and sun position, so no internet request is made, but HA
+    must stay running. Vendor timers in the Gemstone app can still override it.
+  domain: automation
+  homeassistant:
+    # Collapsible input sections need 2024.6; the plural triggers/actions keys
+    # and the "trigger:" platform key used below need 2024.10.
+    min_version: 2024.10.0
+  input:
+    controller:
+      name: Controller
+      description: The whole-controller light.
+      selector:
+        entity:
+          integration: gemstone_lights
+          domain: light
+    season:
+      name: Season
+      icon: mdi:calendar-star
+      description: >-
+        The first and last day of the season. It repeats every year and may run
+        across New Year, for example December 20 to January 5. The last day
+        counts in full, including the night that follows it.
+      input:
+        start_month:
+          name: First month
+          default: "12"
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - {label: January, value: "1"}
+                - {label: February, value: "2"}
+                - {label: March, value: "3"}
+                - {label: April, value: "4"}
+                - {label: May, value: "5"}
+                - {label: June, value: "6"}
+                - {label: July, value: "7"}
+                - {label: August, value: "8"}
+                - {label: September, value: "9"}
+                - {label: October, value: "10"}
+                - {label: November, value: "11"}
+                - {label: December, value: "12"}
+        start_day:
+          name: First day
+          default: 1
+          selector:
+            number:
+              min: 1
+              max: 31
+              step: 1
+              mode: box
+        end_month:
+          name: Last month
+          default: "12"
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - {label: January, value: "1"}
+                - {label: February, value: "2"}
+                - {label: March, value: "3"}
+                - {label: April, value: "4"}
+                - {label: May, value: "5"}
+                - {label: June, value: "6"}
+                - {label: July, value: "7"}
+                - {label: August, value: "8"}
+                - {label: September, value: "9"}
+                - {label: October, value: "10"}
+                - {label: November, value: "11"}
+                - {label: December, value: "12"}
+        end_day:
+          name: Last day
+          default: 25
+          selector:
+            number:
+              min: 1
+              max: 31
+              step: 1
+              mode: box
+    schedule:
+      name: Daily schedule
+      icon: mdi:clock-outline
+      description: >-
+        When the lights come on and go off on each day of the season. The
+        fixed times are used only when you choose them below.
+      input:
+        on_at:
+          name: Turn on
+          default: sunset
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - {label: At sunset, value: sunset}
+                - {label: At a fixed time, value: time}
+        on_time:
+          name: Turn-on time
+          default: "17:00:00"
+          selector:
+            time:
+        off_at:
+          name: Turn off
+          default: time
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - {label: At a fixed time, value: time}
+                - {label: At sunrise, value: sunrise}
+        off_time:
+          name: Turn-off time
+          description: A time before noon is the next morning, for example 01:00.
+          default: "21:00:00"
+          selector:
+            time:
+        catch_up:
+          name: Catch up after a restart
+          description: >-
+            When Home Assistant starts during the evening and the lights are
+            off, turn them on. A restart is also when this notices a missed
+            turn-on, but it can't tell that from lights you switched off
+            yourself.
+          default: true
+          selector:
+            boolean:
+    lighting:
+      name: Look
+      icon: mdi:palette
+      description: >-
+        What the lights show when they come on. Resuming the last look needs no
+        other setting, and works well with a design you made in the Gemstone
+        app. The other choices use only the settings they name.
+      input:
+        look:
+          name: Show
+          default: resume
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - {label: Resume the last look, value: resume}
+                - {label: A library pattern, value: library}
+                - {label: A saved pattern or design, value: saved}
+                - {label: Custom pattern or design content, value: content}
+        library_pattern:
+          name: Library pattern name
+          description: For "A library pattern", for example Happy New Year.
+          default: ""
+          selector:
+            text:
+        library_folder:
+          name: Library folder (optional)
+          description: Narrows the search when a name appears in several folders.
+          default: ""
+          selector:
+            text:
+        saved_select:
+          name: Pattern or Design dropdown
+          description: For "A saved pattern or design", the controller's Pattern or Design entity.
+          default: ""
+          selector:
+            entity:
+              integration: gemstone_lights
+              domain: select
+        saved_option:
+          name: Saved name
+          description: The pattern or design's name, exactly as the dropdown lists it.
+          default: ""
+          selector:
+            text:
+        content_kind:
+          name: Content kind
+          description: For "Custom pattern or design content".
+          default: pattern
+          selector:
+            select:
+              options: [pattern, design]
+        content:
+          name: Pattern or design object
+          description: For "Custom pattern or design content".
+          default: {}
+          selector:
+            object:
+mode: restart
+variables:
+  controller_entity: !input controller
+  on_at: !input on_at
+  on_time: !input on_time
+  off_at: !input off_at
+  off_time: !input off_time
+  catch_up: !input catch_up
+  look: !input look
+  saved_select: !input saved_select
+  saved_option: !input saved_option
+  start_month: !input start_month
+  start_day: !input start_day
+  end_month: !input end_month
+  end_day: !input end_day
+  season_start: "{{ (start_month | int) * 100 + (start_day | int) }}"
+  season_end: "{{ (end_month | int) * 100 + (end_day | int) }}"
+  today_md: "{{ now().month * 100 + now().day }}"
+  yesterday_md: >-
+    {%- set y = now() - timedelta(days=1) -%}
+    {{ y.month * 100 + y.day }}
+  # A season may wrap across New Year, so the end can be before the start.
+  in_season_today: >-
+    {{ (season_start <= today_md <= season_end)
+       if season_start <= season_end
+       else (today_md >= season_start or today_md <= season_end) }}
+  in_season_yesterday: >-
+    {{ (season_start <= yesterday_md <= season_end)
+       if season_start <= season_end
+       else (yesterday_md >= season_start or yesterday_md <= season_end) }}
+  # Does the daily window cross midnight, so that turning off belongs to the
+  # evening before? A turn-off before noon is read as the next morning.
+  crossing: >-
+    {%- if on_at == 'sunset' and off_at == 'sunrise' -%}
+      {{ true }}
+    {%- elif on_at == 'sunset' -%}
+      {{ today_at(off_time) < today_at('12:00') }}
+    {%- elif off_at == 'sunrise' -%}
+      {{ today_at(on_time) >= today_at('12:00') }}
+    {%- else -%}
+      {{ today_at(off_time) <= today_at(on_time) }}
+    {%- endif -%}
+  # Is it inside the daily window right now, and does that window belong to
+  # today's date (the evening) or yesterday's (the hours after midnight)?
+  # Evening and pre-dawn come from the sun: below the horizon, with the next
+  # sunrise tomorrow or later today.
+  window: >-
+    {%- set sun_below = is_state('sun.sun', 'below_horizon') -%}
+    {%- set rising = state_attr('sun.sun', 'next_rising') | as_datetime(none) -%}
+    {%- set rising_date = (rising | as_local).date() if rising else none -%}
+    {%- set evening = sun_below and rising_date is not none and rising_date > now().date() -%}
+    {%- set predawn = sun_below and rising_date is not none and rising_date == now().date() -%}
+    {%- set on_t = today_at(on_time) -%}
+    {%- set off_t = today_at(off_time) -%}
+    {%- set noon = today_at('12:00') -%}
+    {%- set ns = namespace(today=false, yesterday=false) -%}
+    {%- if on_at == 'sunset' and off_at == 'sunrise' -%}
+      {%- set ns.today = evening -%}
+      {%- set ns.yesterday = predawn -%}
+    {%- elif on_at == 'sunset' -%}
+      {%- if off_t < noon -%}
+        {%- set ns.today = evening -%}
+        {%- set ns.yesterday = now() < off_t -%}
+      {%- else -%}
+        {%- set ns.today = evening and now() < off_t -%}
+      {%- endif -%}
+    {%- elif off_at == 'sunrise' -%}
+      {%- if on_t >= noon -%}
+        {%- set ns.today = now() >= on_t -%}
+        {%- set ns.yesterday = predawn -%}
+      {%- else -%}
+        {%- set ns.today = predawn and now() >= on_t -%}
+      {%- endif -%}
+    {%- elif off_t > on_t -%}
+      {%- set ns.today = on_t <= now() < off_t -%}
+    {%- else -%}
+      {%- set ns.today = now() >= on_t -%}
+      {%- set ns.yesterday = now() < off_t -%}
+    {%- endif -%}
+    {{ {'today': ns.today, 'yesterday': ns.yesterday} }}
+  # What this run should do. Unused triggers (the sun one when a fixed time is
+  # chosen, and the reverse) always plan nothing.
+  plan: >-
+    {%- set tid = trigger.id | default('') -%}
+    {%- if (tid == 'on_sun' and on_at == 'sunset') or (tid == 'on_time' and on_at == 'time') -%}
+      {{ 'on' if in_season_today else 'none' }}
+    {%- elif (tid == 'off_sun' and off_at == 'sunrise') or (tid == 'off_time' and off_at == 'time') -%}
+      {{ 'off' if (in_season_yesterday if crossing else in_season_today) else 'none' }}
+    {%- elif tid == 'start' and catch_up -%}
+      {{ 'catch_up' if ((window.today and in_season_today) or (window.yesterday and in_season_yesterday)) else 'none' }}
+    {%- else -%}
+      none
+    {%- endif -%}
+triggers:
+  - trigger: sun
+    event: sunset
+    id: on_sun
+  - trigger: time
+    at: !input on_time
+    id: on_time
+  - trigger: sun
+    event: sunrise
+    id: off_sun
+  - trigger: time
+    at: !input off_time
+    id: off_time
+  - trigger: homeassistant
+    event: start
+    id: start
+actions:
+  # After a restart the Gemstone entities can still be unavailable; give them a
+  # few minutes. A newer trigger restarts this run, so a turn-off that arrives
+  # while waiting always wins. Runs that are not a catch-up pass straight through.
+  - wait_template: "{{ plan != 'catch_up' or states(controller_entity) not in ['unavailable', 'unknown'] }}"
+    timeout: "00:03:00"
+    continue_on_timeout: false
+  - choose:
+      - conditions: "{{ plan == 'off' and is_state(controller_entity, 'on') }}"
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id: !input controller
+      # A catch-up only turns on lights that are off, so it never restarts a
+      # look that is already showing.
+      - conditions: "{{ plan == 'on' or (plan == 'catch_up' and is_state(controller_entity, 'off')) }}"
+        sequence:
+          - choose:
+              - conditions: "{{ look == 'library' }}"
+                sequence:
+                  - action: gemstone_lights.play_library_pattern
+                    target:
+                      entity_id: !input controller
+                    data:
+                      pattern: !input library_pattern
+                      folder: !input library_folder
+              - conditions: "{{ look == 'saved' }}"
+                sequence:
+                  - action: select.select_option
+                    target:
+                      entity_id: "{{ saved_select }}"
+                    data:
+                      option: "{{ saved_option }}"
+              - conditions: "{{ look == 'content' }}"
+                sequence:
+                  - action: gemstone_lights.play_content
+                    target:
+                      entity_id: !input controller
+                    data:
+                      kind: !input content_kind
+                      content: !input content
+            default:
+              # No colour is sent, so the controller carries on with whatever it
+              # last showed, including a native design.
+              - action: light.turn_on
+                target:
+                  entity_id: !input controller

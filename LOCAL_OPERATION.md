@@ -24,7 +24,7 @@ from unresolved controller features.
 | Weekly schedules | Included HA Schedule-helper automation blueprint | HA must run; reconciles the schedule at HA startup. |
 | Sunrise/sunset | Included local Sun automation blueprint | Uses HA's configured location and clock. HA must run. |
 | Existing controller timers | Vendor documents offline operation | BLE count, creation and deletion now verified; timer detail reads and execution semantics remain unresolved. No HA native-timer editor is implemented; blueprints do not edit these timers. |
-| Holiday/seasonal automation | HA local calendars, date conditions, scripts and locally stored patterns | Vendor Autopilot subscriptions and automatic new-content delivery are not replicated. |
+| Holiday/seasonal automation | Included seasonal automation blueprint (a yearly date range, sunset or fixed times, any look); HA calendars, date conditions and scripts for more | HA must run. Vendor Autopilot subscriptions and automatic new-content delivery are not replicated. |
 | Groups and scenes | HA light groups/scenes and multi-entity action targets | Commands are independent; no frame-accurate multi-controller synchronization. |
 | Music sync | Unresolved | App captures establish eight audio levels over UDP 1902. Tested controller rejects that port; physical playback and cloud-free initialization remain unverified. No music sender or audio capture engine is implemented. |
 | Firmware, output counts, color order | Read locally from `hub-settings` | Writing output configuration, network settings, clock/location or firmware is not implemented. |
@@ -153,6 +153,7 @@ Import these blueprint URLs using HA's blueprint import interface:
 - [Local playlist script](https://github.com/xagon0/ha-gemstone-lights/blob/main/blueprints/script/gemstone_lights/local_playlist.yaml)
 - [Weekly schedule automation](https://github.com/xagon0/ha-gemstone-lights/blob/main/blueprints/automation/gemstone_lights/local_schedule.yaml)
 - [Sunset-to-sunrise automation](https://github.com/xagon0/ha-gemstone-lights/blob/main/blueprints/automation/gemstone_lights/local_sun.yaml)
+- [Seasonal schedule automation](https://github.com/xagon0/ha-gemstone-lights/blob/main/blueprints/automation/gemstone_lights/local_seasonal.yaml)
 
 For an offline installation, copy the files from this repository's `blueprints`
 folder into HA's corresponding `blueprints/script` or `blueprints/automation`
@@ -185,6 +186,34 @@ blueprint. For solar schedules, configure HA's **Sun** integration and location.
 Existing vendor timers can still override HA commands; adjust those in the vendor
 app before making HA the schedule owner. These HA schedules are not installed
 on the controller and cannot run while HA is shut down.
+
+### Seasonal schedule
+
+The seasonal blueprint lights the controller for a holiday or season every year.
+Create one automation for each season and fill in three groups of settings; the
+defaults are December 1 to 25, on at sunset and off at 21:00, resuming the last
+look.
+
+- **Season**: the first and last month and day. The season repeats yearly and
+  may cross New Year, for example December 20 to January 5. The last day counts
+  in full, including the night after it, so a sunset-to-sunrise schedule ending
+  December 25 still turns the lights off at sunrise on December 26.
+- **Daily schedule**: turn on at sunset or at a fixed time, and off at a fixed
+  time or at sunrise. A fixed turn-off before noon, such as 01:00, is the next
+  morning. Outside the season nothing is sent, so lights you switch on yourself
+  are left alone. With **Catch up after a restart** on, restarting HA during the
+  evening turns lights that are off back on; it cannot tell that from lights you
+  switched off yourself, so turn it off if you do that often.
+- **Look**: *Resume the last look* sends only power, so a native design or
+  pattern made in the Gemstone app carries on unchanged. Alternatively play a
+  library pattern by name, a saved pattern or design (choose the controller's
+  Pattern or Design dropdown and type the name as it is listed), or custom
+  content as in the other blueprints.
+
+The blueprint uses only HA's clock and sun position, so it makes no internet
+request. Sunset and sunrise have no offsets; choose a fixed time for a specific
+time. Two seasons that overlap on the same night will both act, so keep their
+dates apart.
 
 ## Evidence and next protocol investigations
 

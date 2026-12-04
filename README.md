@@ -39,7 +39,8 @@ Assistant, then follow [Setup](#setup).
 - Optional account import discovers controllers and zones across homegroups.
 - **Local editing and backups** - create patterns, designs and static zones; save
   current content; import and export portable catalogs.
-- **Local automation blueprints** - playlists, weekly schedules and sunset/sunrise.
+- **Local automation blueprints** - playlists, weekly schedules, sunset/sunrise
+  and seasonal schedules such as December 1 to 25.
 - **Local control** - commands go directly to the controller on your network
   and work without an internet connection. The address can be entered manually
   or imported from an account. Cloud fallback

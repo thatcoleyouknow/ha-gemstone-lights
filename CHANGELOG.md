@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add a seasonal schedule automation blueprint. Pick a yearly date range such as
+  December 1 to 25 (it may cross New Year), turn on at sunset or a fixed time,
+  turn off at a fixed time or sunrise, and show the last look, a library pattern,
+  a saved pattern or design, or custom content. Nothing is sent outside the
+  season, the turn-off after the last night still happens, and lights that are
+  off come back on if Home Assistant restarts during the evening.
+
 ## 1.8.2 — 2026-11-26
 
 - Show the active pattern in an ordered native playlist on the Now playing
