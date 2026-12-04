@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add diagnostic entities from the controller's hub settings: firmware, SPI and
+  Wi-Fi firmware, whether Allow Local Commands is on, network interface and
+  preference, time zone offset, daylight saving, and when the settings were last
+  read. Only firmware and Allow Local Commands are enabled by default. Text flags
+  such as `dstActive: "false"` are read by meaning, and a failed read keeps the
+  previous values while *Settings last read* shows their age.
+
 ## 1.8.2 — 2026-11-26
 
 - Show the active pattern in an ordered native playlist on the Now playing

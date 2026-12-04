@@ -77,6 +77,35 @@
     "sensor": {
       "now_playing": {
         "name": "Now playing"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "firmware_spi": {
+        "name": "SPI firmware"
+      },
+      "firmware_wifi": {
+        "name": "Wi-Fi firmware"
+      },
+      "network_interface": {
+        "name": "Network interface"
+      },
+      "network_preference": {
+        "name": "Network preference"
+      },
+      "time_zone": {
+        "name": "Time zone offset"
+      },
+      "settings_updated": {
+        "name": "Settings last read"
+      }
+    },
+    "binary_sensor": {
+      "local_commands": {
+        "name": "Local commands"
+      },
+      "dst_active": {
+        "name": "Daylight saving time"
       }
     },
     "number": {

@@ -135,6 +135,9 @@ class GemstoneCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Don't retry a controller we can't reach on every single poll.
         self._local_retry_after: dict[str, datetime] = {}
         self._settings: dict[str, dict[str, Any]] = {}
+        # When each controller's settings were last read successfully; a failed
+        # read keeps the previous values, so this shows how old they are.
+        self._settings_updated: dict[str, datetime] = {}
 
     async def _async_setup(self) -> None:
         """Restore discovery before attempting any cloud authentication."""
@@ -333,6 +336,10 @@ class GemstoneCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def settings(self, device_id: str) -> dict[str, Any]:
         """Return hub settings read locally (empty when cloud-only)."""
         return self._settings.get(device_id, {})
+
+    def settings_updated(self, device_id: str) -> datetime | None:
+        """Return when the hub settings were last read, or None if never."""
+        return self._settings_updated.get(device_id)
 
     def is_local(self, device_id: str) -> bool:
         """Return True when this controller is being driven without cloud commands."""
@@ -646,6 +653,7 @@ class GemstoneCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self._local_retry_after.pop(device_id, None)
                 try:
                     self._settings[device_id] = await client.async_get_settings()
+                    self._settings_updated[device_id] = dt_util.utcnow()
                 except GemstoneLocalError:
                     pass
                 return state

@@ -27,7 +27,7 @@ from unresolved controller features.
 | Holiday/seasonal automation | HA local calendars, date conditions, scripts and locally stored patterns | Vendor Autopilot subscriptions and automatic new-content delivery are not replicated. |
 | Groups and scenes | HA light groups/scenes and multi-entity action targets | Commands are independent; no frame-accurate multi-controller synchronization. |
 | Music sync | Unresolved | App captures establish eight audio levels over UDP 1902. Tested controller rejects that port; physical playback and cloud-free initialization remain unverified. No music sender or audio capture engine is implemented. |
-| Firmware, output counts, color order | Read locally from `hub-settings` | Writing output configuration, network settings, clock/location or firmware is not implemented. |
+| Firmware, output counts, color order | Read locally from `hub-settings`; firmware versions, Allow Local Commands, network, time zone offset and daylight saving appear as diagnostic entities | Writing output configuration, network settings, clock/location or firmware is not implemented. |
 | Account-free HA setup | Manual controller address | Existing provisioned Hub2 only. Reserve its DHCP address; this is not Bluetooth/Wi-Fi provisioning. |
 | Bluetooth state control | Optional HA Bluetooth transport: firmware/state/settings reads and desired-state writes | Verified on provisioned Hub2 firmware 1.1.5 without a password exchange. Factory-new provisioning and protected firmware remain unsupported. |
 | Firmware upgrades | Unresolved | No verified local update protocol or independently supplied firmware package. |

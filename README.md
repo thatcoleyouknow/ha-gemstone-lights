@@ -36,6 +36,9 @@ Assistant, then follow [Setup](#setup).
   *Library pattern* dropdowns, or use the `play_library_pattern` action in automations.
 - **Now playing sensor** - current controller state, firmware, output names
   and local IP.
+- **Diagnostic sensors** - firmware versions, whether Allow Local Commands is on,
+  and when the controller's settings were last read. Readings most people never
+  need (network, time zone, daylight saving) are disabled by default.
 - Optional account import discovers controllers and zones across homegroups.
 - **Local editing and backups** - create patterns, designs and static zones; save
   current content; import and export portable catalogs.
@@ -193,6 +196,9 @@ be disabled in the integration's options.
   be delayed. Failed reads mark the affected controller unavailable.
 - **Changing speed while off leaves the lights off.** It stores the speed for
   future effects; running patterns are updated immediately.
+- **Diagnostic readings** come from the controller's own settings, so they show
+  unknown for a controller reached only through the cloud. They keep their last
+  values if a later read fails; *Settings last read* shows how old they are.
 - **Music mode and native controller playlist management** remain unimplemented.
   HA-based playlists are provided as a script blueprint.
 

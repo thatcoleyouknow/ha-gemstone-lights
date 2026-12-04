@@ -3,20 +3,114 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+)
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.typing import StateType
 from homeassistant.util import dt as dt_util
 
 from . import GemstoneConfigEntry
 from .color_util import unpack
 from .coordinator import GemstoneCoordinator
 from .entity import GemstoneEntity, async_add_discovered_entities
+from .hub_settings import as_text, nested
 from .playback import playlist_step, timer_has_no_content
+
+
+@dataclass(frozen=True, kw_only=True)
+class GemstoneSensorDescription(SensorEntityDescription):
+    """Describe a diagnostic reading taken from the controller's hub settings."""
+
+    value_fn: Callable[[GemstoneCoordinator, str], StateType | datetime]
+
+
+def _setting(key: str) -> Callable[[GemstoneCoordinator, str], str | None]:
+    """Return a reader for one top-level hub setting."""
+    return lambda coordinator, device_id: as_text(
+        coordinator.settings(device_id).get(key)
+    )
+
+
+# Hub settings are read over LAN or Bluetooth, so these show unknown for a
+# controller that has only ever been reached through the cloud. The readings
+# that most people never need are disabled by default.
+DIAGNOSTIC_SENSORS: tuple[GemstoneSensorDescription, ...] = (
+    GemstoneSensorDescription(
+        key="firmware",
+        translation_key="firmware",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:chip",
+        value_fn=lambda coordinator, device_id: (
+            as_text(coordinator.settings(device_id).get("firmware"))
+            or as_text(coordinator.device_info_raw(device_id).get("firmware"))
+        ),
+    ),
+    GemstoneSensorDescription(
+        key="firmware_spi",
+        translation_key="firmware_spi",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        icon="mdi:chip",
+        value_fn=_setting("firmwareSpi"),
+    ),
+    GemstoneSensorDescription(
+        key="firmware_wifi",
+        translation_key="firmware_wifi",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        icon="mdi:chip",
+        value_fn=_setting("firmwareWifi"),
+    ),
+    GemstoneSensorDescription(
+        key="network_interface",
+        translation_key="network_interface",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        icon="mdi:lan",
+        value_fn=lambda coordinator, device_id: as_text(
+            nested(coordinator.settings(device_id), "network", "interface")
+        ),
+    ),
+    GemstoneSensorDescription(
+        key="network_preference",
+        translation_key="network_preference",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        icon="mdi:lan",
+        value_fn=lambda coordinator, device_id: as_text(
+            nested(coordinator.settings(device_id), "network", "preferred")
+        ),
+    ),
+    GemstoneSensorDescription(
+        key="time_zone",
+        translation_key="time_zone",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        icon="mdi:map-clock",
+        # An offset such as "-06:00", not an IANA zone name.
+        value_fn=_setting("timeZone"),
+    ),
+    GemstoneSensorDescription(
+        key="settings_updated",
+        translation_key="settings_updated",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        # Settings keep their last values when a read fails, so this shows how
+        # old the other readings are.
+        value_fn=lambda coordinator, device_id: coordinator.settings_updated(device_id),
+    ),
+)
 
 
 async def async_setup_entry(
@@ -24,12 +118,40 @@ async def async_setup_entry(
     entry: GemstoneConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up a "now playing" sensor per controller."""
+    """Set up the "now playing" and diagnostic sensors per controller."""
     async_add_discovered_entities(
         entry,
         async_add_entities,
-        lambda coordinator, device_id: [GemstoneNowPlaying(coordinator, device_id)],
+        lambda coordinator, device_id: [
+            GemstoneNowPlaying(coordinator, device_id),
+            *(
+                GemstoneDiagnosticSensor(coordinator, device_id, description)
+                for description in DIAGNOSTIC_SENSORS
+            ),
+        ],
     )
+
+
+class GemstoneDiagnosticSensor(GemstoneEntity, SensorEntity):
+    """Report one reading from the controller's hub settings."""
+
+    entity_description: GemstoneSensorDescription
+
+    def __init__(
+        self,
+        coordinator: GemstoneCoordinator,
+        device_id: str,
+        description: GemstoneSensorDescription,
+    ) -> None:
+        """Initialise the sensor."""
+        super().__init__(coordinator, device_id)
+        self.entity_description = description
+        self._attr_unique_id = f"{device_id}_{description.key}"
+
+    @property
+    def native_value(self) -> StateType | datetime:
+        """Return the reading, or None while the controller has not reported it."""
+        return self.entity_description.value_fn(self.coordinator, self._device_id)
 
 
 class GemstoneNowPlaying(GemstoneEntity, SensorEntity):
