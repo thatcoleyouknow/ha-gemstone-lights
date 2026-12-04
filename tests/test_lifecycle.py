@@ -26,7 +26,8 @@ async def test_new_controller_gets_every_platform_without_reload(
     # When normal discovery refreshes and platform listeners process the new device.
     await loaded_entry.async_refresh()
     await hass.async_block_till_done()
-    # Then all seven controller entities are registered and available without reloading.
+    # Then every controller entity is registered, and each enabled one is available
+    # without reloading. The optional power switch is registered disabled.
     entities = [
         entity
         for entity in er.async_get(hass).entities.values()
@@ -40,9 +41,20 @@ async def test_new_controller_gets_every_platform_without_reload(
         "garage_pattern",
         "garage_library_folder",
         "garage_library_pattern",
+        "garage_power",
+    }
+    enabled = [entity for entity in entities if entity.disabled_by is None]
+    assert {entity.unique_id for entity in enabled} == {
+        "garage_light",
+        "garage_speed",
+        "garage_now_playing",
+        "garage_design",
+        "garage_pattern",
+        "garage_library_folder",
+        "garage_library_pattern",
     }
     assert all(
-        hass.states.get(entity.entity_id).state != "unavailable" for entity in entities
+        hass.states.get(entity.entity_id).state != "unavailable" for entity in enabled
     )
 
 

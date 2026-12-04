@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add a Power switch for each controller. It sends only power, so the controller
+  keeps showing what it last showed, which HomeKit, voice assistants and scenes
+  cannot guarantee with the light entity. It is disabled by default.
+
 ## 1.8.2 — 2026-11-26
 
 - Show the active pattern in an ordered native playlist on the Now playing

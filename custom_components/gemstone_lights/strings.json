@@ -79,6 +79,11 @@
         "name": "Now playing"
       }
     },
+    "switch": {
+      "power": {
+        "name": "Power"
+      }
+    },
     "number": {
       "speed": {
         "name": "Effect speed"

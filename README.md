@@ -36,6 +36,9 @@ Assistant, then follow [Setup](#setup).
   *Library pattern* dropdowns, or use the `play_library_pattern` action in automations.
 - **Now playing sensor** - current controller state, firmware, output names
   and local IP.
+- **Power switch** - turns a controller on or off without choosing what it shows,
+  for HomeKit, voice assistants and scenes. Disabled by default; enable it in the
+  entity's settings.
 - Optional account import discovers controllers and zones across homegroups.
 - **Local editing and backups** - create patterns, designs and static zones; save
   current content; import and export portable catalogs.
@@ -193,6 +196,10 @@ be disabled in the integration's options.
   be delayed. Failed reads mark the affected controller unavailable.
 - **Changing speed while off leaves the lights off.** It stores the speed for
   future effects; running patterns are updated immediately.
+- **HomeKit, voice assistants and scenes** usually send a colour along with
+  "on", which replaces a pattern or design with one solid colour. Expose the
+  **Power** switch instead of the light for plain on/off: it sends only power, so
+  the controller carries on with what it last showed.
 - **Music mode and native controller playlist management** remain unimplemented.
   HA-based playlists are provided as a script blueprint.
 
