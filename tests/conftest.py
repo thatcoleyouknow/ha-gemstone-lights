@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 from aiohttp import ClientResponse
 from aioresponses import aioresponses
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -46,6 +47,31 @@ def entry(hass):
     )
     result.add_to_hass(hass)
     return result
+
+
+@pytest.fixture
+def enable_optional_entities(hass, entry):
+    """Register the entities that ship disabled as enabled, before setup.
+
+    Enabling an entity after setup makes Home Assistant schedule a reload, so
+    a test module wraps this in a fixture that passes (entity_id, unique_id)
+    pairs and requests that fixture ahead of ``loaded_entry``.
+    """
+
+    def enable(*entities: tuple[str, str]) -> None:
+        registry = er.async_get(hass)
+        for entity_id, unique_id in entities:
+            domain, object_id = entity_id.split(".", 1)
+            registry.async_get_or_create(
+                domain,
+                "gemstone_lights",
+                unique_id,
+                config_entry=entry,
+                suggested_object_id=object_id,
+                disabled_by=None,
+            )
+
+    return enable
 
 
 @pytest.fixture

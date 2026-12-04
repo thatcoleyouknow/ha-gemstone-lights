@@ -14,6 +14,7 @@ class Vendor:
         self.devices = [{"id": "hub", "name": "House", "online": True}]
         self.states = {"hub": {"onState": True, "color": 255}}
         self.local_states = {}
+        self.settings = {"firmware": "1.1.5"}
         self.zones = {
             "hub": [
                 {"id": "front", "name": "Front", "lights": [10, 11, 12]},
@@ -125,6 +126,6 @@ class Vendor:
         data = (
             self.local_states.get(device, self.states[device])
             if key == "currentlyPlaying"
-            else {"firmware": "1.1.5"}
+            else self.settings
         )
         return CallbackResult(payload={"state": {"reported": {key: deepcopy(data)}}})
